@@ -1,6 +1,8 @@
 ADR-001: ADR-logg - format och placering 
 
-Status: Proposed Datum/vecka: 2026-01-27
+Status: Accepted
+
+Datum/vecka: 2026-01-29 (v.5)
 
 Context: Kursen kräver att vi för en gemensam logg över arkitekturbeslut och att den hålls in order inför rapporter och redovisningar. Loggen ska vara lätt att uppdatera, spåra över tid och kopplad till projektets utveckling. 
 
@@ -19,21 +21,27 @@ Consequences:
 
 ---
 
-ADR-002: Projektorganisation - backlog och ansvar
+ADR-002: Projektorganisation – backlog och ansvar
 
-Status: Proposed
+Status: Accepted
 
-Datum/vecka: 2026-01-27 (v.5)
+Datum/vecka: 2026-01-29 (v.5)
 
 Context: Vi behöver en gemensam och tydlig planering som visar vem som gör vad och vad som är nästa steg.
 
-Decision: 
+Decision:
+Vi använder en Discord channel med en mall för todo, in-progress och done för att hantera backlog och ansvar.
 
 Rationale:
+Discord är redan ett gemensamt verktyg och ger tillräcklig struktur.
 
 Alternatives:
+- Trello, men det saknar in-progress och är komplext för ett team på två personer..
+- Ad hoc-planering via chatt utan fast struktur, snabbt men kan bli stökigt.
 
 Consequences:
+- Planeringen blir lättillgänglig och uppdateras i samma verktyg som daglig kommunikation.
+- Lösningen saknar avancerade funktioner som historik och automatisering.
 
 ---
 
