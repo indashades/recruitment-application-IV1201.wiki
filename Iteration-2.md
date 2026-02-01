@@ -131,3 +131,167 @@ Alternatives:
 Consequences:
 * Bättre felsökning och robusthet
 * Kräver medvetenhet kring loggnivåer och känslig data
+
+---
+
+ADR-022: Autentisering – token-baserad auth för web + framtida mobil
+
+Status: Accepted
+
+Datum/vecka: 2026-01-31 (v.5)
+
+Context: Use case 5.2 kräver autentisering för både Applicant och Recruiter. Framtida mobilapp ska kunna använda samma backend parallellt med webben. 
+
+Decision: Vi använder token-baserad autentisering (access token) och skickar token i Authorization: Bearer. Rollen (Applicant/Recruiter) representeras i server-side user context efter tokenvalidering.
+
+Rationale: Fungerar väl för både SPA och framtida mobilklient utan sessionsdelning och förenklar horisontell skalning.
+
+Alternatives: 
+- Server-side session cookies
+- Basic Auth (ej acceptabelt).
+
+Consequences: 
+- Kräver token-valideringsmiddleware token-expiry-hantering och tydlig logout/refresh-strategi.
+
+---
+
+ADR-023: Auktorisering – RBAC via middleware
+
+Status: Accepted
+
+Datum/vecka: 2026-01-31 (v.5)
+
+Context: Task 6 kräver authorization och use cases skiljer recruiter/applicant. 
+
+Decision: Vi implementerar authorize(requiredRole) middleware på skyddade endpoints (t.ex. recruiter-endpoints).
+
+Rationale: Låg komplexitet, tydligt och testbart.
+
+Alternatives: 
+- Kontroll i varje controller (risk för duplicering).
+
+Consequences: 
+- Kräver en konsekvent rollmodell i DB och token/session payload.
+
+---
+
+ADR-024: Felhantering – typed errors + central mapping
+
+Status: Accepted
+
+Datum/vecka: 2026-01-31 (v.5)
+
+Context: Task 12 kräver hantering av alla slags fel och “appropriate error message”. 
+
+Decision: Vi inför egna feltyper och en central Express error handler som mappar till HTTP status + stabila felkoder.
+
+Rationale: Förutsägbara responses, enklare tester, ingen läckage av intern info.
+
+Alternatives: 
+- Endast try/catch i controllers
+- alltid 500.
+
+Consequences: 
+- Kräver gemensam felkonvention i hela backend.
+
+---
+
+ADR-025: Transaktioner – service-lagret äger BEGIN/COMMIT/ROLLBACK
+
+Status: Accepted
+
+Datum/vecka: 2026-01-31 (v.5)
+
+Context: Task 10 kräver transaktioner för alla use cases. 5.3 kräver atomicitet över flera inserts. 
+
+Decision: Service-lagret startar transaktion, anropar repositories med samma client, och committar/rollbackar.
+
+Rationale: Samlar atomicitet där affärsflödet finns.
+
+Alternatives: 
+- Transaktion i repository (svårare att koordinera över flera repos).
+
+Consequences: 
+- Repositories måste acceptera client som parameter.
+
+---
+
+ADR-026: Samtidighet – optimistic locking med version-fält
+
+Status: Accepted
+
+Datum/vecka: 2026-01-31 (v.5)
+
+Context: Task 11 / use case 5.5 alt flow 2a kräver att "user two" inte får skriva över "user one". 
+
+Decision: application får ett version-fält. Statusuppdatering kräver att klienten skickar version och UPDATE sker med WHERE id=? AND version=?, annars 409 Conflict.
+
+Rationale: Enkel, DB-vänlig, ingen tung låsning.
+
+Alternatives: 
+- Pessimistic locking
+- ignorera race conditions.
+
+Consequences: 
+- API måste returnera version i GET och kräva version i PATCH.
+
+---
+
+ADR-027: Applikationsloggning – strukturerad eventlogg för huvudhändelser
+
+Status: Accepted
+
+Datum/vecka: 2026-01-31 (v.5)
+
+Context: Systemet kräver loggning av main events; task 9 ger poäng och framework/access logs räcker inte. 
+
+Decision: Vi loggar domän-events (login attempt, account created, application submitted, status changed) som strukturerad JSON-logg med request-id.
+
+Rationale: Spårbarhet, felsökning, underlag för non-repudiation (task 30).
+
+Alternatives: 
+- Endast console.log eller endast access logs.
+
+Consequences: 
+- Kräver loggnivåer och maskning av känslig data.
+
+---
+
+ADR-028: Validering – schemas i controller + integration checks i repository
+
+Status: Accepted
+
+Datum/vecka: 2026-01-31 (v.5)
+
+Context: Task 25/29 kräver server-side validering i topmost layer samt validation i integrationslagret. 
+
+Decision: Controllers validerar request med ett schema. Repositories gör format-/range-checks innan SQL.
+
+Rationale: Tidig feedback + skydd mot felaktig data nära DB.
+
+Alternatives: 
+- Endast DB constraints
+- Endast frontendvalidering.
+
+Consequences: 
+- Kräver gemensamma scheman och enhetliga felmeddelanden.
+
+---
+
+ADR-029: Databas-migreringar – migrationsverktyg + reproducerbar seed/migration
+
+Status: Accepted
+
+Datum/vecka: 2026-01-31 (v.5)
+
+Context: Task 28 kräver att all data i gamla DB finns i nya DB, detta behöver en reproducerbar process. 
+
+Decision: Vi använder ett migrationsverktyg och skapar en migreringspipeline: create schema -> import old data -> verify counts/integrity.
+
+Rationale: Reproducerbart, reviewbart, passar handover-kravet.
+
+Alternatives: 
+- Manuella SQL-körningar utan versionshantering.
+
+Consequences: 
+- Kräver dokumentation och CI-stöd för migration.
