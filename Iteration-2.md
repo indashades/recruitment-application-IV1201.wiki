@@ -1,6 +1,6 @@
 ADR-016: Navigationsflöde och skyddade sidor
 
-Status: Proposed
+Status: Accepted
 
 Datum/vecka: 2026-01-29 (v.5)
 
@@ -22,7 +22,7 @@ Consequences:
 
 ADR-017: Sign-up och Log-in
 
-Status: Proposed
+Status: Accepted
 
 Datum/vecka: 2026-01-29 (v.5)
 
@@ -44,7 +44,7 @@ Consequences:
 
 ADR-018: Skapande och inlämning av jobbansökan
 
-Status: Proposed
+Status: Accepted
 
 Datum/vecka: 2026-01-29 (v.5)
 
@@ -66,7 +66,7 @@ Consequences:
 
 ADR-019: Ansökningsstatus och sortering
 
-Status: Proposed
+Status: Accepted
 
 Datum/vecka: 2026-01-29 (v.5)
 
@@ -88,7 +88,7 @@ Consequences:
 
 ADR-020: Visning och uppdatering av enskild ansökan
 
-Status: Proposed
+Status: Accepted
 
 Datum/vecka: 2026-01-29 (v.5)
 
@@ -110,7 +110,7 @@ Consequences:
 
 ADR-021: Validering och loggning av huvudflöden
 
-Status: Proposed
+Status: Accepted
 
 Datum/vecka: 2026-01-29 (v.5)
 
