@@ -294,3 +294,50 @@ Alternatives:
 
 Consequences: 
 - Kräver dokumentation och CI-stöd för migration.
+
+---
+
+ADR-030: Password hashing – scrypt med saltad hash i databasen
+
+Status: Accepted
+
+Datum/vecka: 2026-02-05 (v.6)
+
+Context: Task 7 kräver att lösenord lagras hashade i databasen, inte i klartext.
+
+Decision: Vi hashar lösenord med Node.js crypto.scrypt vid registrering och vid migrering av legacy-konton som har lösenord. Hash lagras i user_account.password_hash i formatet
+`scrypt$N$r$p$salt$hash`.
+Verifiering sker med timing-safe jämförelse vid login.
+
+Rationale: Uppfyller säkerhetskravet i Task 7 och minskar risk vid dataläckage jämfört med klartextlagring.
+
+Alternatives:
+- Lagra lösenord i klartext (förkastat)
+- Bcrypt/Argon2 (möjliga alternativ, men scrypt valdes för nuvarande implementation)
+
+Consequences:
+- Alla autentiseringsflöden måste använda samma hash/verify-funktioner.
+- Parametrar för scrypt behöver versionshanteras om de ändras senare.
+
+---
+
+ADR-031: CORS-konfiguration för klientrenderad frontend mot API
+
+Status: Accepted
+
+Datum/vecka: 2026-02-05 (v.6)
+
+Context: Task 8 kräver CORS när frontend (client-side rendering) anropar backend via HTTP.
+
+Decision: Backend använder Express middleware `cors()` globalt i app-lagret för API-anrop.
+Nuvarande konfiguration är öppen för utvecklingsmiljö (default cors-beteende) och auth sker via Bearer-token i Authorization-header (inte cookies/sessions).
+
+Rationale: Enkel och stabil integration mellan frontend och backend under utveckling, uppfyller Task 8 och möjliggör snabb felsökning.
+
+Alternatives:
+- Ingen CORS (frontend-anrop blockeras)
+- Hård allowlist direkt i utveckling (striktare men mindre flexibel)
+
+Consequences:
+- För produktionssättning bör CORS begränsas till explicit allowlist av origins.
+- CORS-policyn måste dokumenteras tillsammans med auth-strategin.
