@@ -301,7 +301,7 @@ ADR-030: Password hashing – scrypt med saltad hash i databasen
 
 Status: Accepted
 
-Datum/vecka: 2026-02-05 (v.6)
+Datum/vecka: 2026-02-03 (v.6)
 
 Context: Task 7 kräver att lösenord lagras hashade i databasen, inte i klartext.
 
@@ -325,7 +325,7 @@ ADR-031: CORS-konfiguration för klientrenderad frontend mot API
 
 Status: Accepted
 
-Datum/vecka: 2026-02-05 (v.6)
+Datum/vecka: 2026-02-03 (v.6)
 
 Context: Task 8 kräver CORS när frontend (client-side rendering) anropar backend via HTTP.
 
