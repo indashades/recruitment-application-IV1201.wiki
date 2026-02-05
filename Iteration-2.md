@@ -196,22 +196,21 @@ Consequences:
 
 ---
 
-ADR-025: Transaktioner – service-lagret äger BEGIN/COMMIT/ROLLBACK
+ADR-025: Transaktioner – applikationslagret använder withTransaction för BEGIN/COMMIT/ROLLBACK
 
 Status: Accepted
 
 Datum/vecka: 2026-01-31 (v.5)
 
-Context: Task 10 kräver transaktioner för alla use cases. 5.3 kräver atomicitet över flera inserts. 
+Context: Task 10 kräver transaktioner för alla use cases. 5.3 kräver atomicitet över flera inserts.
 
-Decision: Service-lagret startar transaktion, anropar repositories med samma client, och committar/rollbackar.
+Decision: Transaktioner hanteras via withTransaction(fn) i databaslagret. Controllers/use-case handlers kapslar flerstegsflöden i withTransaction, anropar repositories med samma client, och commit/rollback sker centralt i helpern.
 
-Rationale: Samlar atomicitet där affärsflödet finns.
+Alternatives:
+- Införa explicit service-lager som äger transaktioner.
 
-Alternatives: 
-- Transaktion i repository (svårare att koordinera över flera repos).
-
-Consequences: 
+Consequences:
+- Controllers/use-case handlers får transaktionsansvar för flerstegsflöden.
 - Repositories måste acceptera client som parameter.
 
 ---
