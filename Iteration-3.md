@@ -1,4 +1,4 @@
-## ADR-032: Driftmiljö – molnhostad backend + managed Postgres
+ADR-032: Driftmiljö – molnhostad backend + managed Postgres
 
 Status: Accepted
 
@@ -29,7 +29,7 @@ Consequences:
 
 ---
 
-## ADR-033: Databas i moln – Neon PostgreSQL som managed DB
+ADR-033: Databas i moln – Neon PostgreSQL som managed DB
 
 Status: Accepted
 
@@ -61,7 +61,7 @@ Consequences:
 
 ---
 
-## ADR-034: Databasinitiering i moln – scriptbaserad bootstrap via psql
+ADR-034: Databasinitiering i moln – scriptbaserad bootstrap via psql
 
 Status: Accepted
 
@@ -98,7 +98,7 @@ Consequences:
 
 ---
 
-## ADR-035: Databas-reset i moln – explicit reset + rebuild-script
+ADR-035: Databas-reset i moln – explicit reset + rebuild-script
 
 Status: Accepted
 
@@ -133,7 +133,7 @@ Consequences:
 
 ---
 
-## ADR-036: Konfiguration – environment variables som enda källa i drift
+ADR-036: Konfiguration – environment variables som enda källa i drift
 
 Status: Accepted
 
@@ -170,7 +170,7 @@ Consequences:
 
 ---
 
-## ADR-037: CI/CD – automatiserad build + deploy vid push
+ADR-037: CI/CD – automatiserad build + deploy vid push
 
 Status: Accepted
 
