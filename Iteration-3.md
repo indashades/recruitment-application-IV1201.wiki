@@ -33,7 +33,6 @@ Backend körs i molnmiljö med container- eller PaaS-baserad Node.js runtime. En
 
 * Fel i CI/CD-pipeline blockerar deploy
 * Databasmigreringar får inte köras okontrollerat i pipeline
-* Pipeline och deployflöde måste dokumenteras tydligt
 
 ---
 
