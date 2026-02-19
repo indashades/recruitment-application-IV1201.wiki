@@ -235,3 +235,71 @@ Alternatives:
 Consequences:
 * Migreringen blir reproducerbar (lokalt och i moln) och kan köras om vid behov
 * Kräver fungerande e-postkonfiguration och att användare har korrekt e-post lagrad
+
+---
+
+ADR-040: prefix search
+
+Status: Accepted
+
+Datum/vecka: 2026-02-17 (v.8)
+
+Context: Då man söker skapade vi det från början så att den bara matchade om en string fanns i ett namn.
+
+Decision: Vi ändrar så att en sökning visar alternativet som börjar på den sökta stringen först.
+
+Rationale: Om man i stället skapar sök funktionen så att den matchar dessa men även visar namn som börjar på den stringen först så blir det enklare att hitta det man söker.
+
+Alternatives:
+
+* Att söka bara ord som innehåller matchande string i ordning från databasen
+* Att söka bara de ansökningar som matchar helt med det man söker på
+  
+Consequences:
+* Det blir enklare att hitta specifika ansökningar
+* Man behöver fortfarande även välja status för att få upp ansökningar med annan status
+
+---
+
+ADR-041: error handling by try catch and preventing errors
+
+Status: Accepted
+
+Datum/vecka: 2026-02-15 (v.7)
+
+Context: Vi måste hantera errors var de än kan förekomma eller inte förekomma.
+
+Decision: Vi både hanterar errors med try catch och förebygger dem med bland annat if och else statements.
+
+Rationale: Genom att ha try catch på nödvändiga ställen samt förebygga errors genom att till exempel ha else statements som omvandlar fel innehållande variabler till accepterade sådana så kan error både hanteras och förebyggas även om de inte borde kunna inträffa både i clienten och servern.
+
+Alternatives:
+
+* ha bara try catch på övertäckande ställen
+* att förvänta sig att problem verkligen stoppas där de borde stoppas
+  
+Consequences:
+* errors tvingar bara användaren att skriva in rätt värden i stället för att krasha programmet
+* Om något oväntat inträffar kan man fortsätta
+
+---
+
+ADR-042: status sparad som accepted, rejected eller unhandled strings
+
+Status: Accepted
+
+Datum/vecka: 2026-02-13 (v.7)
+
+Context: Om vi vill ändra så att man kan använda flera olika språk eller byta språk kan strings som dessa bli mindre tydliga.
+
+Decision: Vi sätter status som accepted, rejected eller unhandled i koden så att den eventuellt kan ändras genom att man fortsätter använda engelska för att skicka vilken status den har men sedan eventuellt kan ändra vad som skrivs ned i databasen och på vilket språk det står i på webbsidan.
+
+Rationale: även då vi i från början lagrade det på inkonsistenta vis kan det vara bättre om det lagras på samma sätt överallt istället för att på ett ställe lagra det som 1,2 och 3 medan man på ett annat har det som accepted, rejected och unhandled.
+
+Alternatives:
+
+* att spara den som ett index i siffror
+* att spara den på något annat språk än engelska
+  
+Consequences:
+* Om det hanteras rätt när vi gör det möjligt att ändra språk blir det inga konsekvenser men man måste eventuellt hantera det.
