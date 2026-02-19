@@ -1,206 +1,237 @@
-ADR-032: Driftmiljö – molnhostad backend + managed Postgres
+ADR-032: Molnbaserad drift och CI/CD för backend
 
 Status: Accepted
-
 Datum/vecka: 2026-02-07 (v.6)
 
-Context:
-Kursen kräver att systemet körs i molnmiljö med CI/CD-stöd. Lokala beroenden (localhost Postgres, manuell start) är inte tillåtna i slutlig lösning. Backend är en Node.js/Express-app och databasen är PostgreSQL.
+ Context
 
-Decision:
-Backend körs i molnmiljö (container-/PaaS-baserad Node.js runtime) och databasen körs som managed PostgreSQL i molnet. Applikationen ansluter till databasen via `DATABASE_URL` med TLS.
+Kursen kräver att systemet körs i molnmiljö med automatiserad CI/CD. Lokala beroenden (t.ex. manuell start eller lokal databas i drift) är inte tillåtna i slutlig lösning. Backend är en Node.js/Express-applikation som ska kunna deployas reproducerbart vid kodändringar.
 
-Rationale:
+ Decision
 
-* Minskar driftansvar (backup, patchning, tillgänglighet)
-* Samma kodbas kan köras lokalt och i moln
-* Uppfyller kursens krav på deploybar backend och extern DB
+Backend körs i molnmiljö med container- eller PaaS-baserad Node.js runtime. En CI/CD-pipeline införs som:
 
-Alternatives:
+* triggas vid push till main
+* installerar dependencies
+* kör build
+* deployar backend automatiskt till molnplattform
+* använder befintlig molndatabas (ingen automatisk DB-reset eller migrering)
 
-* Egen VM med lokal Postgres
-* In-memory DB eller SQLite (ej acceptabelt för kurskrav)
+ Rationale
 
-Consequences:
+* Uppfyller kurskrav på deploybar backend och CI/CD
+* Minskar risken för manuella deploy-fel
+* Säkerställer spårbarhet och reproducerbarhet
+* Möjliggör snabb iteration under utveckling
 
-* All DB-konfiguration måste ske via environment variables
-* Lokala `.env`-filer får inte användas i moln
-* Applikationen måste hantera TLS-anslutningar korrekt
+ Alternatives
+
+* Manuell deploy (strider mot kurskrav)
+* CI utan deploy-steg (lägre automationsgrad)
+
+ Consequences
+
+* Fel i CI/CD-pipeline blockerar deploy
+* Databasmigreringar får inte köras okontrollerat i pipeline
+* Pipeline och deployflöde måste dokumenteras tydligt
 
 ---
 
-ADR-033: Databas i moln – Neon PostgreSQL som managed DB
+ ADR-033: Managed PostgreSQL i moln med scriptbaserad initiering och reset
 
 Status: Accepted
-
 Datum/vecka: 2026-02-07 (v.6)
 
-Context:
-Systemet kräver PostgreSQL och migrations av existerande data. Lösningen måste vara kostnadsfri för studentprojekt och tillåta extern åtkomst från backend i moln.
+ Context
 
-Decision:
-Vi använder Neon som managed PostgreSQL-tjänst. Applikationen ansluter via `DATABASE_URL` med `sslmode=require`.
+Systemet kräver PostgreSQL och migrering av existerande legacy-data. Databasen ska köras i moln som managed tjänst, vara kostnadsfri för studentprojekt och tillåta extern åtkomst från backend. Managed databaser tillåter inte full administrativ kontroll (t.ex. drop/create av hela databasen) eller manuell, interaktiv initiering.
 
-Rationale:
+ Decision
 
+Vi använder Neon som managed PostgreSQL-tjänst. Databashanteringen utformas enligt följande:
+
+* Applikationen ansluter via DATABASE_URL med TLS (sslmode=require)
+* Databasinitiering och migrering sker via Node.js-skript som kör psql
+* Initflödet:
+
+  1. Skapa legacy schema
+  2. Importera legacy dump
+  3. Skapa nytt schema i public
+  4. Kopiera data till nya tabeller
+  5. Hasha legacy-lösenord
+* Ett separat reset-script (db-reset-cloud) införs som:
+
+  * rensar schemas och tabeller via SQL
+  * tar bort genererade migreringsfiler
+  * kör full initiering på nytt
+
+ Rationale
+
+* Full PostgreSQL-kompatibilitet i managed miljö
 * Gratis tier räcker för kursprojekt
-* Full PostgreSQL-kompatibilitet
-* Stöd för TLS, connection pooling och externa klienter
-* Inga lokala DB-beroenden i drift
+* Reproducerbar och versionskontrollerad databasinitiering
+* Möjliggör upprepade tester av migreringsflödet utan manuell handpåläggning
 
-Alternatives:
+ Alternatives
 
-* Supabase (större plattform, mer komplex)
-* Lokalt hostad Postgres i container (mer drift)
+* Supabase (större plattform, mer komplex än nödvändigt)
+* Manuell initiering via SQL-editor (ej reproducerbart)
+* Lokalt hostad Postgres i container (mer driftansvar)
+* Skapa ny databas vid varje test (onödigt komplext)
 
-Consequences:
+ Consequences
 
-* SQL-skript måste vara kompatibla med managed Postgres
-* Roller/users från legacy-dump måste hanteras (eller tas bort)
-* All DB-init sker via script, inte via web UI
-
----
-
-ADR-034: Databasinitiering i moln – scriptbaserad bootstrap via psql
-
-Status: Accepted
-
-Datum/vecka: 2026-02-07 (v.6)
-
-Context:
-Task 28 kräver att existerande data migreras reproducerbart till ny databas. Molndatabasen tillåter inte manuell interaktiv initiering via transaktioner i SQL-editor.
-
-Decision:
-Databasinitiering och migrering sker via Node.js-skript som kör `psql` mot `DATABASE_URL`. Flödet är:
-
-1. Skapa `legacy` schema
-2. Importera legacy dump
-3. Skapa nytt schema i `public`
-4. Kopiera data till nya tabeller
-5. Hasha legacy-lösenord
-
-Rationale:
-
-* Reproducerbart och versionskontrollerat
-* Samma flöde lokalt och i CI
-* Undviker problem med öppna transaktioner i web editors
-
-Alternatives:
-
-* Manuell körning i Neon SQL editor (ej reproducerbart)
-* Fullt migrationsverktyg (för tungt för kursprojekt)
-
-Consequences:
-
-* Kräver `psql` i utvecklings-/CI-miljö
-* Fel måste hanteras explicit (ROLLBACK, schema-scope)
-* Script måste vara idempotenta eller köras via reset
+* Kräver psql i utvecklings- och CI-miljö
+* Reset är destruktivt och får aldrig köras i produktion
+* Script måste vara idempotenta eller köras via kontrollerad reset
+* Legacy-roller och users från dump måste hanteras explicit
 
 ---
 
-ADR-035: Databas-reset i moln – explicit reset + rebuild-script
+ ADR-034: Konfiguration via environment variables enligt tolv-faktorsprincipen
 
 Status: Accepted
-
 Datum/vecka: 2026-02-07 (v.6)
 
-Context:
-Utveckling och test kräver att databasen kan återställas till ett känt initialt tillstånd. Managed DB tillåter inte drop/create av hela databasen.
+ Context
 
-Decision:
-Vi inför ett separat `db-reset-cloud`-script som:
+Applikationen körs i molnmiljö där .env-filer inte är tillgängliga. Samma container/image ska kunna deployas till flera miljöer (dev/test/prod) via CI/CD utan kodändringar. Säker hantering av secrets är ett krav.
 
-* Kör `00_reset.sql` (drop tables + schemas)
-* Tar bort genererade migreringsfiler
-* Kör full `db-init-cloud` igen
+ Decision
 
-Rationale:
-
-* Förutsägbart utvecklingsflöde
-* Möjliggör test av migrering flera gånger
-* Undviker manuell rensning i moln-DB
-
-Alternatives:
-
-* Manuella DROP TABLE-kommandon
-* Skapa ny Neon-databas vid varje test
-
-Consequences:
-
-* Reset är destruktivt och får inte köras i produktion
-* Kräver tydlig separation mellan dev/test/prod DB
-* Script måste dokumenteras tydligt
-
----
-
-ADR-036: Konfiguration – environment variables som enda källa i drift
-
-Status: Accepted
-
-Datum/vecka: 2026-02-07 (v.6)
-
-Context:
-Applikationen körs i moln där `.env`-filer inte är tillgängliga. CI/CD kräver att samma image kan deployas till flera miljöer.
-
-Decision:
 All driftkonfiguration sker via environment variables:
 
-* `DATABASE_URL`
-* `PORT`
-* `JWT_SECRET`
+* DATABASE_URL
+* PORT
+* JWT_SECRET
 
-Lokala `.env` används endast för lokal utveckling.
+Lokala .env-filer används endast för lokal utveckling och checkas aldrig in.
 
-Rationale:
+ Rationale
 
-* Tolv-faktorsprincipen
-* Krävs av de flesta PaaS-plattformar
-* Möjliggör säker hantering av secrets
+* Följer tolv-faktorsprincipen
+* Krävs av de flesta PaaS- och molnplattformar
+* Möjliggör säker hantering och rotation av secrets
+* Gör applikationen miljöagnostisk
 
-Alternatives:
+ Alternatives
 
 * Hårdkodade värden (ej acceptabelt)
-* Incheckade `.env`-filer (säkerhetsrisk)
+* Incheckade .env-filer (säkerhetsrisk)
+* Plattformsspecifik konfiguration i kod
 
-Consequences:
+ Consequences
 
-* Appen måste faila tydligt om variabler saknas
-* Dokumentation krävs för alla nödvändiga env vars
-* Secrets rotation måste hanteras externt
+* Applikationen måste faila tydligt om nödvändiga variabler saknas
+* Alla required env vars måste dokumenteras
+* Secrets rotation hanteras utanför applikationen
 
 ---
 
-ADR-037: CI/CD – automatiserad build + deploy vid push
+ADR-035: Validering i integrationslagret med Joi-middleware
 
 Status: Accepted
 
-Datum/vecka: 2026-02-07 (v.6)
+Datum/vecka: 2026-02-13 (v.7)
 
-Context:
-Kursen kräver CI/CD där systemet automatiskt byggs och deployas vid kodändringar.
+Context: API:et tar emot JSON och query-parametrar från flera klienter. Vi behöver konsekvent format och tydliga felmeddelanden innan data når controllers och repositories.
 
-Decision:
-CI/CD-pipeline:
+Decision: Vi använder en gemensam validate()-middleware med Joi för body, params och query. Vi strippar okända fält, konverterar typer och returnerar ett standardiserat VALIDATION_ERROR med issues.
 
-* Trigger vid push till main
-* Installerar dependencies
-* Kör build
-* Deployar backend till molnplattform
-* Använder befintlig moln-DB (ingen auto-reset)
+Rationale: En central validering ger samma beteende på alla endpoints och minskar fel längre ner i koden.
+Alternatives:
+* Validera i varje controller manuellt
+* Låta databasen hantera fel och returnera generiska 500
+  
+Consequences:
+* Mindre duplicerad kod och jämnare felformat i API:et
+* Kräver att alla routes kopplar på rätt schema för att undvika glipor
 
-Rationale:
+---
 
-* Uppfyller kurskrav
-* Minskar manuella deploy-fel
-* Ger spårbarhet i ändringar
+ADR-036: CORS med allowlist från miljövariabler
+
+Status: Accepted
+
+Datum/vecka: 2026-02-13 (v.7)
+
+Context: Klienten kör på en annan origin än servern (lokalt och i produktion). Vi behöver begränsa vilka origins som får göra browser-anrop mot API:et.
+
+Decision: Vi använder cors-paketet med en allowlist (CORS_ORIGINS) och en säker fallback-lista. Vi tillåter requests utan Origin (t.ex. curl) och exponerar x-request-id för felsökning.
+
+Rationale: En allowlist minskar risken för oönskad åtkomst och gör deployment enkel att konfigurera.
+
+Alternatives:
+* Tillåta alla origins (*)
+* Hårdkoda en origin i koden utan env-stöd
+  
+Consequences:
+* Bättre säkerhet och tydlig kontroll per miljö
+* Felkonfigurerad allowlist kan blockera legitima klienter
+
+---
+
+ADR-037: Central felhantering med normalisering och stabilt felformat
+
+Status: Accepted
+
+Datum/vecka: 2026-02-13 (v.7)
+
+Context: Systemet behöver ge förutsägbara fel till klienten och samtidigt logga detaljer för utvecklare. Vi måste hantera både förväntade fel (t.ex. validering) och oväntade fel (t.ex. buggar).
+
+Decision: Vi använder en global errorHandler som normaliserar alla fel till AppError och returnerar ett standardiserat JSON-format. För 5xx döljer vi interna detaljer och sätter alltid x-request-id för spårning.
+
+Rationale: En gemensam pipeline gör det lättare att testa, felsöka och hålla samma kontrakt i hela API:et.
+
+Alternatives:
+* Hantera fel lokalt i varje route/controller
+* Returnera raw stack traces i svaren under utveckling
+  
+Consequences:
+* Klienten får konsekventa felkoder och meddelanden
+* Kräver disciplin att kasta domänfel (t.ex. ValidationError, AuthError) istället för slumpmässiga strings
+
+---
+
+ADR-038: Händelselogg i databas och åtkomst via skyddad logg-endpoint
+
+Status: Accepted
+
+Datum/vecka: 2026-02-13 (v.7)
+
+Context: Vi behöver kunna följa viktiga händelser över tid och över flera instanser av servern. Loggar ska vara sökbara och kunna ses av rekryterare utan serveråtkomst.
+
+Decision: Vi sparar strukturerade event i tabellen event_log och erbjuder GET /api/v1/logs för att lista loggar med filter och paging. Vi loggar även till console som komplement, men DB är källan för “oberoende av instans”.
+
+Rationale: Databasen gör loggarna centrala och åtkomliga även vid flera serverinstanser.
+
+Alternatives:
+* Endast console-loggar på varje serverinstans
+* Skicka loggar till extern loggtjänst (t.ex. ELK/Splunk)
+  
+Consequences:
+* Loggar kan granskas i efterhand och filtreras per requestId/event
+* Om DB är nere kan persistens misslyckas och endast console finns kvar
+
+---
+
+ADR-039: Datamigrering med nytt schema och e-postbaserad kontåterställning
+
+Status: Accepted
+
+Datum/vecka: 2026-02-13 (v.7)
+
+Context: Vi måste migrera data från en gammal databas till ett nytt schema utan att tappa användare och ansökningar. Vissa importerade konton saknar lösenord och måste få ett säkert sätt att komma in.
+
+Decision: Vi inför SQL-migreringar som skapar nytt schema och kopierar legacy-data in i nya tabeller. För konton utan lösenord sätter vi needs_password_reset och erbjuder återställning via e-post med engångstoken.
+
+Rationale: Detta bevarar all data och löser “saknad data” på ett säkert och användarvänligt sätt.
 
 Alternatives:
 
-* Manuell deploy
-* CI utan deploy-steg
-
+* Kräva manuell admin-åtgärd för varje importerat konto
+* Migrera och sätta ett default-lösenord för alla
+  
 Consequences:
-
-* DB-migrationer får inte köras automatiskt utan kontroll
-* Pipeline måste dokumenteras och vara reproducerbar
-* Fel i pipeline blockerar deploy
+* Migreringen blir reproducerbar (lokalt och i moln) och kan köras om vid behov
+* Kräver fungerande e-postkonfiguration och att användare har korrekt e-post lagrad
