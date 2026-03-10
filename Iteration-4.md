@@ -153,3 +153,27 @@ Consequences:
 * Publika gränssnitt blir tydligare för utvecklare och granskare
 * Kodbasen blir lättare att navigera och underhålla över tid
 * Kommentarerna måste hållas synkroniserade med implementationen för att behålla sitt värde
+
+---
+
+ADR-049: i18next for internationalization
+
+Status: Accepted
+
+Datum/vecka: 2026-03-03 
+
+Context: Det behövs något vis för att ändra språk på all eventuell text som visas utan att behöva ändra i kod för själva applicationen
+
+Decision: Vi använder i18next eftersom vi då kan skriva alla översättningar i en fil som ej interagerar med kod som bestämmer hur applicationen fungerar
+
+Rationale: i18next är relativt enkel och den fungerar med react vilket vi har använt i projektet sedan start
+
+Alternatives:
+
+* andra internationalization extensions
+* att använda invecklade variabler för internationalisering
+
+Consequences:
+
+* all text som en användare kan se är på det språk de har som föredraget på sin webbläsare så länge det är svenska eller engelska
+* det blir enkelt att lägga till ytterligare språk genom i18next filen
