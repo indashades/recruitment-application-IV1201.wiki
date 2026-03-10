@@ -27,8 +27,6 @@ Consequences:
 
 ---
 
-Jag har utgått från kodexporten du laddade upp. README-delen är den minst tydligt verifierbara i snapshoten, så den ADR:n är lite mer generell än de övriga; resten går att ankra ganska tydligt i filer, tester och kommentarer i exporten. 
-
 ADR-044: README för överlämning och driftstart
 
 Status: Accepted
@@ -51,6 +49,8 @@ Consequences:
 * Överlämning blir snabbare och mindre personberoende
 * Start-, test- och byggflöden blir lättare att hitta för nya utvecklare
 * README:n måste hållas uppdaterad när projektets arbetsflöde ändras
+
+---
 
 ADR-045: MailerSend för automatiserad återställningsmail
 
@@ -76,6 +76,8 @@ Consequences:
 * E-posthanteringen blir konfigurerbar och testbar utan att blandas in i controllers
 * Lösningen får ett beroende till en extern tjänst och korrekt miljökonfiguration
 
+---
+
 ADR-046: Lagerbaserad teststrategi för klienten
 
 Status: Accepted
@@ -99,6 +101,8 @@ Consequences:
 * Fel i klienten upptäcks tidigare och blir lättare att avgränsa
 * Ändringar i presenters, views och modell kan verifieras oberoende av varandra
 * Testsviten blir större och kräver löpande underhåll när klientstrukturen förändras
+
+---
 
 ADR-047: Lagerbaserad teststrategi för servern
 
@@ -124,6 +128,8 @@ Consequences:
 * Fel i middleware, controllers och repositories kan fångas innan de når produktion
 * Testmiljön blir mer omfattande och kräver tydliga mocknings- och setup-mönster
 
+---
+
 ADR-048: JSDoc för publika definitioner
 
 Status: Accepted
@@ -147,5 +153,3 @@ Consequences:
 * Publika gränssnitt blir tydligare för utvecklare och granskare
 * Kodbasen blir lättare att navigera och underhålla över tid
 * Kommentarerna måste hållas synkroniserade med implementationen för att behålla sitt värde
-
-Jag kan också göra en andra version där jag skriver dem ännu mer “kurs-ADR-mässigt”, med lite mer formell ton och mer konsekvent ordval mellan alla fem.
